@@ -23,7 +23,7 @@ jobs:
         with:
           repository: Ant06-C/coreshift
           ref: integration/embedded-boxedwine-nojit
-          token: \${{ secrets.CORESHIFT_TOKEN }}
+          token: ${{ secrets.CORESHIFT_TOKEN }}
           path: coreshift
           persist-credentials: false
           fetch-depth: 1
@@ -144,10 +144,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           repository: Ant06-C/coreshift
-          token: \${{ secrets.CORESHIFT_TOKEN }}
-          tag_name: coreshift-builder-embedded-nojit-\${{ github.run_id }}
-          target_commitish: \${{ steps.checkout_coreshift.outputs.commit }}
-          name: "Coreshift embedded interpreter (\${{ github.run_id }})"
+          token: ${{ secrets.CORESHIFT_TOKEN }}
+          tag_name: coreshift-builder-embedded-nojit-${{ github.run_id }}
+          target_commitish: ${{ steps.checkout_coreshift.outputs.commit }}
+          name: "Coreshift embedded interpreter (${{ github.run_id }})"
           body: |
             Experimental Coreshift iOS build with the BoxedWine IA-32 software interpreter embedded in the existing Flutter app.
             No separate BoxedVN app, no Containers UI, no StikDebug and no JIT.
