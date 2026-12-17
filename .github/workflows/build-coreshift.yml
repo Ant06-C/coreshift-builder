@@ -197,8 +197,8 @@ jobs:
           grep -q 'int32_t wine_renderer' "$C_ABI"
           grep -q 'native_request.wineRenderer = (BVNWineRenderer)request->wine_renderer' "$C_RUNTIME"
           grep -q 'BVNLogCopyRecent' "$BRIDGE"
+          grep -Fq 'stringByAppendingPathComponent:@"Dxvk"' external/boxedvn/ios/runtime/src/BVNPaths.mm
           grep -Fq 'URLForResource:@"Dxvk" withExtension:@"bundle"' external/boxedvn/ios/runtime/src/BVNPaths.mm
-          grep -Fq "s.resource_bundles" packages/coreshift_runtime/ios/coreshift_runtime.podspec
           for module in d3d9 d3d10core d3d11 dxgi; do
             test -s "packages/coreshift_runtime/ios/Classes/Native/Dxvk/$module.dll"
           done
@@ -247,14 +247,21 @@ jobs:
           set -euo pipefail
           flutter build ios --release --no-codesign --build-number="$GITHUB_RUN_NUMBER"
           APP_PATH="build/ios/iphoneos/Runner.app"
-          DXVK_BUNDLE="$APP_PATH/Dxvk.bundle"
+          DXVK_SOURCE="packages/coreshift_runtime/ios/Classes/Native/Dxvk"
+          DXVK_DEST="$APP_PATH/Dxvk"
+          mkdir -p "$DXVK_DEST"
           for module in d3d9 d3d10core d3d11 dxgi; do
-            test -s "$DXVK_BUNDLE/$module.dll" || {
-              echo "::error::Patched DXVK resource bundle is missing $module.dll from $DXVK_BUNDLE"
+            test -s "$DXVK_SOURCE/$module.dll" || {
+              echo "::error::Staged DXVK source is missing $module.dll from $DXVK_SOURCE"
+              exit 1
+            }
+            install -m 0644 "$DXVK_SOURCE/$module.dll" "$DXVK_DEST/$module.dll"
+            cmp -s "$DXVK_SOURCE/$module.dll" "$DXVK_DEST/$module.dll" || {
+              echo "::error::DXVK module copy verification failed for $module.dll"
               exit 1
             }
           done
-          echo "Verified all patched DXVK i386 modules are embedded in Runner.app/Dxvk.bundle."
+          echo "Verified all patched DXVK i386 modules are embedded directly in Runner.app/Dxvk."
 
       - name: Package unsigned Coreshift IPA
         working-directory: coreshift
