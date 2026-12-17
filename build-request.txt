@@ -14,3 +14,4 @@ Fix Wine 11 IA-32 Vulkan guest ABI: decode inline 32-bit callback IDs after INT 
 Per-game DXVK selection for Tattletail, ABI v3 renderer bridge, persistent runtime log export, and Files access to Documents/Logs. Trigger at 2026-12-17T14:xx+01:00.
 Remove unused _SettingRow.valueColor parameter after flutter analyze blocked CI. Trigger at 2026-12-17T15:47+01:00.
 Stage the pinned MoltenVK-patched i386 DXVK DLLs in the CocoaPods resource bundle and verify they are inside the final Runner.app. Trigger at 2026-12-17T17:xx+01:00.
+Fix missing PY heredoc terminator in DXVK PE validation and rebuild with bundled modules. Trigger at 2026-12-17T17:xx+01:00.
