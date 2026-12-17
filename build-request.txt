@@ -11,3 +11,4 @@ Fix malformed newline anchors in pinned BoxedVN CMake patch; rerun Vulkan compil
 Fix duplicate Vulkan anchor by applying per-source definition only inside iOS block. Trigger 2026-12-17T05:50+01:00.
 Vulkan dispatch audit: force BOXEDWINE_VULKAN in both vulkancommon.cpp and normalCPU.cpp; inspect final merged archive strings. Trigger at 2026-12-17T13:26+01:00.
 Fix Wine 11 IA-32 Vulkan guest ABI: decode inline 32-bit callback IDs after INT 0x9A and pass op->imm to the Vulkan dispatcher. Remove invalid archive-string audit. Trigger at 2026-12-17T14:xx+01:00.
+Per-game DXVK selection for Tattletail, ABI v3 renderer bridge, persistent runtime log export, and Files access to Documents/Logs. Trigger 2026-12-17T14:xx+01:00.
