@@ -116,6 +116,22 @@ jobs:
         working-directory: coreshift
         run: flutter pub get
 
+      - name: Verify iOS native importer wiring
+        working-directory: coreshift
+        shell: bash
+        run: |
+          set -euo pipefail
+          REGISTRANT="ios/Runner/GeneratedPluginRegistrant.m"
+          HOST="ios/Runner/AppDelegate.swift"
+          test -f "$REGISTRANT"
+          test -f "$HOST"
+          echo "Generated plugin registration for Coreshift:"
+          grep -n -C 2 "CoreshiftRuntimePlugin" "$REGISTRANT"
+          grep -q "CoreshiftRuntimePlugin.install(on: engine)" "$HOST"
+          grep -q "pickGameDirectory" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
+          grep -q "pickGameArchive" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
+          echo "Native folder and ZIP importer sources are present and wired to the host."
+
       - name: Analyze and test Coreshift
         working-directory: coreshift
         run: |
