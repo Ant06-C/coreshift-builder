@@ -2,11 +2,6 @@ name: Build private Coreshift IPA
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - build-request.txt
 
 permissions:
   contents: read
@@ -115,104 +110,7 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/bootstrap-platforms.sh
-          grep -Fq SWIFT scripts/configure-embedded-ios-host.sh
-          bash -n scripts/configure-embedded-ios-host.sh
           bash scripts/configure-embedded-ios-host.sh
-          test -s ios/Runner/AppDelegate.swift
-          test -s ios/Runner/main.m
-          test -s ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png
-
-      - name: Resolve Flutter and CocoaPods dependencies
-        working-directory: coreshift
-        run: flutter pub get
-
-      - name: Verify iOS native importer wiring
-        working-directory: coreshift
-        shell: bash
-        run: |
-          set -euo pipefail
-          REGISTRANT="ios/Runner/GeneratedPluginRegistrant.m"
-          HOST="ios/Runner/AppDelegate.swift"
-          test -f "$REGISTRANT"
-          test -f "$HOST"
-          echo "Generated plugin registration for Coreshift:"
-          grep -n -C 2 "CoreshiftRuntimePlugin" "$REGISTRANT"
-          grep -q "CoreshiftRuntimePlugin.install(on: engine)" "$HOST"
-          grep -q "CoreshiftRuntimePlugin" "$REGISTRANT"
-          PLUGIN="packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift"
-          DART_BRIDGE="packages/coreshift_runtime/lib/coreshift_runtime.dart"
-          grep -q 'case "ping"' "$PLUGIN"
-          grep -q 'case "pickGameDirectory"' "$PLUGIN"
-          grep -q 'case "pickGameArchive"' "$PLUGIN"
-          grep -q "MethodChannel('coreshift/runtime')" "$DART_BRIDGE"
-          grep -q "pickGameDirectory" "$DART_BRIDGE"
-          grep -q "pickGameArchive" "$DART_BRIDGE"
-          ICON="ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
-          CONTENTS="ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json"
-          test -s "$ICON"
-          test -s "$CONTENTS"
-          sips -g pixelWidth -g pixelHeight "$ICON"
-          sips -g pixelWidth "$ICON" | grep -q "pixelWidth: 1024"
-          sips -g pixelHeight "$ICON" | grep -q "pixelHeight: 1024"
-          python3 -m json.tool "$CONTENTS" >/dev/null
-          bash -n scripts/configure-embedded-ios-host.sh
-          echo "Native folder/ZIP bridge and 1024px iOS app icon are present and wired to the host."
-
-      - name: Analyze and test Coreshift
-        working-directory: coreshift
-        run: |
-          flutter analyze --no-fatal-infos
-          flutter test
-
-      - name: Build Coreshift iOS application
-        working-directory: coreshift
-        run: flutter build ios --release --no-codesign --build-number="$GITHUB_RUN_NUMBER"
-
-      - name: Package unsigned Coreshift IPA
-        working-directory: coreshift
-        shell: bash
-        run: |
-          set -euo pipefail
-          APP_PATH="build/ios/iphoneos/Runner.app"
-          test -d "$APP_PATH"
-          BUILT_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")
-          echo "IPA build number: $BUILT_VERSION (workflow $GITHUB_RUN_NUMBER)"
-          test "$BUILT_VERSION" = "$GITHUB_RUN_NUMBER"
-          mkdir -p Payload build/release
-          cp -R "$APP_PATH" Payload/Coreshift.app
-          /usr/bin/zip -qr build/release/Coreshift-Embedded-NoJIT.ipa Payload
-          /usr/bin/unzip -tq build/release/Coreshift-Embedded-NoJIT.ipa
-          shasum -a 256 build/release/Coreshift-Embedded-NoJIT.ipa > build/release/Coreshift-Embedded-NoJIT.ipa.sha256
-          cp BOXEDWINE-LICENSE.txt THIRD_PARTY_RUNTIME_NOTICE.txt build/release/
-
-      - name: Publish IPA to a private Coreshift prerelease
-        uses: softprops/action-gh-release@v2
-        with:
-          repository: Ant06-C/coreshift
-          token: ${{ secrets.CORESHIFT_TOKEN }}
-          tag_name: coreshift-builder-embedded-nojit-${{ github.run_id }}
-          target_commitish: ${{ steps.checkout_coreshift.outputs.commit }}
-          name: "Coreshift embedded interpreter (${{ github.run_id }})"
-          body: |
-            Experimental Coreshift iOS build with the BoxedWine IA-32 software interpreter embedded in the existing Flutter app.
-            No separate BoxedVN app, no Containers UI, no StikDebug and no JIT.
-            The Wine root filesystem is downloaded by Coreshift on the first Play action and checked by SHA-256.
-            This build does not prove that Tattletail works or performs acceptably on the device.
-            The IPA is unsigned and must be installed with the user's existing sideloading setup.
-            GPL-2.0-or-later license and runtime notices are attached.
-          prerelease: true
-          fail_on_unmatched_files: true
-          files: |
-            coreshift/build/release/Coreshift-Embedded-NoJIT.ipa
-            coreshift/build/release/Coreshift-Embedded-NoJIT.ipa.sha256
-            coreshift/build/release/BOXEDWINE-LICENSE.txt
-            coreshift/build/release/THIRD_PARTY_RUNTIME_NOTICE.txt
-            coreshift/build-boxedwine-symbols.txt scripts/configure-embedded-ios-host.sh
-          bash -n scripts/configure-embedded-ios-host.sh
-          bash scripts/configure-embedded-ios-host.sh
-          test -s ios/Runner/AppDelegate.swift
-          test -s ios/Runner/main.m
-          test -s ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
       - name: Resolve Flutter and CocoaPods dependencies
         working-directory: coreshift
