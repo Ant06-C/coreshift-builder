@@ -27,3 +27,4 @@ Restore BoxedVN iOS Vulkan surface/swapchain acquire, submit and present callbac
 Relax Vulkan hook patch anchors to match generated host call signatures regardless of marshalled parameter names; rerun validation and iOS build. Trigger at 2026-12-17T22:02+01:00.
 Add bounded pre-call probes for Vulkan acquire and present so the next device log shows whether DXVK enters or blocks inside those calls; keep interpreter-only settings unchanged. Trigger diagnostic IPA build.
 Fix literal-newline matching in the pre-call Vulkan diagnostic patcher; rerun validation and build a replacement diagnostic IPA with no-JIT unchanged.
+Fix Vulkan swapchain registration: use tmp_pSwapchain handle value instead of the pSwapchain output pointer, add a validation guard, and rebuild the interpreter-only diagnostic IPA.
