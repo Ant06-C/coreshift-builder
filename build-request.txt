@@ -20,3 +20,4 @@ Rebuild after direct DXVK app-bundle copy correction; verify four patched DLLs i
 Retry iOS build on macos-15-intel after hosted ARM64 runner acquisition cancellations; validate staged DXVK modules. Trigger at 2026-12-17T17:31+01:00.
 Implement BoxedVN X11 QueryTree dispatcher instead of kpanic; rebuild interpreter-only Coreshift IPA with Intel runner. Trigger at 2026-12-17T17:31+01:00.
 Implement BoxedVN X11 CWSibling handling in XWindow::configure for XReconfigureWMWindow; rebuild on macos-15-intel. Trigger at 2026-12-17T19:00+01:00.
+Expose Return to Coreshift action in the in-game overlay, confirm guest shutdown, and restore the existing Coreshift library window. Trigger at 2026-12-17T19:40+01:00.
