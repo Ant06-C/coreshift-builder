@@ -112,15 +112,13 @@ jobs:
           grep -q 'BVNRuntimeRequestLaunch' packages/coreshift_runtime/ios/Classes/Native/BVNRuntime.h
           nm -arch arm64 -g "$LIBRARY" | sed '/^[^[:space:]].*\.o:$/d' > build-boxedwine-symbols.txt
           strings "$LIBRARY" > build-boxedwine-strings.txt
-          if grep -Fq 'Vulkan not compiled into Boxedwine:' build-boxedwine-strings.txt; then
-            echo "::error::The final static archive still contains the Vulkan-disabled panic branch."
-            exit 1
-          fi
+          # The "not compiled" text is also the intentional out-of-range fallback
+          # in an enabled build. It must not be used as a disabled-feature test.
           if ! grep -Fq 'Vulkan tried to call missing function:' build-boxedwine-strings.txt; then
             echo "::error::The final static archive does not contain the enabled Vulkan dispatcher branch."
             exit 1
           fi
-          echo "Verified the merged ARM64 archive contains the enabled Vulkan dispatcher and omits the disabled fallback."
+          echo "Verified the merged ARM64 archive contains the enabled Vulkan dispatcher; disabled-feature fallback text is retained for out-of-range diagnostics."
           if grep -E 'BVNExecMem(Alloc|PrepareArena|WritableAddress)|startNewJIT|firstDynamicOp|jitArmV8' build-boxedwine-symbols.txt; then
             echo "::error::JIT or executable-memory symbols remain in the embedded core."
             exit 1
