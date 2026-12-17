@@ -147,14 +147,20 @@ jobs:
           grep -q "pickGameArchive" "$DART_BRIDGE"
           ICON="ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           CONTENTS="ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json"
+          INFO="ios/Runner/Info.plist"
           test -s "$ICON"
           test -s "$CONTENTS"
+          test -s "$INFO"
+          grep -Fq "<string>BVNSceneDelegate</string>" "$INFO"
+          ! grep -Fq "<string>FlutterSceneDelegate</string>" "$INFO"
+          ! grep -Fq "<key>UISceneStoryboardFile</key>" "$INFO"
           sips -g pixelWidth -g pixelHeight "$ICON"
           sips -g pixelWidth "$ICON" | grep -q "pixelWidth: 1024"
           sips -g pixelHeight "$ICON" | grep -q "pixelHeight: 1024"
           python3 -m json.tool "$CONTENTS" >/dev/null
           bash -n scripts/configure-embedded-ios-host.sh
-          echo "Native folder/ZIP bridge and 1024px iOS app icon are present and wired to the host."
+          bash -n scripts/bootstrap-platforms.sh
+          echo "Native bridge, BoxedVN scene delegate, and 1024px iOS app icon are verified."
 
       - name: Analyze and test Coreshift
         working-directory: coreshift
