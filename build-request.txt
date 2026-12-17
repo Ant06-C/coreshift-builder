@@ -26,3 +26,4 @@ Backport the matching Vulkan direct-stack ABI used by the Wine 11 guest libvulka
 Restore BoxedVN iOS Vulkan surface/swapchain acquire, submit and present callbacks after Wine 11 direct-stack ABI generation; verify first-frame notification path. Trigger at 2026-12-17T21:46+01:00.
 Relax Vulkan hook patch anchors to match generated host call signatures regardless of marshalled parameter names; rerun validation and iOS build. Trigger at 2026-12-17T22:02+01:00.
 Add bounded pre-call probes for Vulkan acquire and present so the next device log shows whether DXVK enters or blocks inside those calls; keep interpreter-only settings unchanged. Trigger diagnostic IPA build.
+Fix literal-newline matching in the pre-call Vulkan diagnostic patcher; rerun validation and build a replacement diagnostic IPA with no-JIT unchanged.
