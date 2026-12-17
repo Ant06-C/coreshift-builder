@@ -7,3 +7,4 @@ Update embedded Wine archive download to BoxedWine published filesystem revision
 Re-run Wine v66 download integration after CI literal-check correction. Trigger at 2026-12-17T05:30+01:00.
 Fix missing Vulkan compile definition on Boxedwine guest Vulkan dispatcher and verify compile command. Trigger 2026-12-17T05:30+01:00.
 Export CMake compile commands to verify Vulkan dispatcher defines in iOS build. Trigger 2026-12-17T05:35+01:00.
+Fix malformed newline anchors in pinned BoxedVN CMake patch; rerun Vulkan compile verification. Trigger 2026-12-17T05:45+01:00.
