@@ -1,2 +1,3 @@
 Coreshift iOS build request: clean workflow restored; AppDelegate heredoc closed. Trigger at 2026-12-17T03:56+01:00.
 Runtime channel registration re-bound to visible FlutterViewController and reinstalled after scene attachment. Trigger at 2026-12-17T04:20+01:00.
+Fix Flutter 3.50 UIScene configuration to use BVNSceneDelegate; verify Info.plist. Trigger at 2026-12-17T04:30+01:00.
