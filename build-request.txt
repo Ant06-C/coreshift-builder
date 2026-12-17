@@ -29,3 +29,4 @@ Add bounded pre-call probes for Vulkan acquire and present so the next device lo
 Fix literal-newline matching in the pre-call Vulkan diagnostic patcher; rerun validation and build a replacement diagnostic IPA with no-JIT unchanged.
 Fix Vulkan swapchain registration: use tmp_pSwapchain handle value instead of the pSwapchain output pointer, add a validation guard, and rebuild the interpreter-only diagnostic IPA.
 Strengthen the Vulkan swapchain handle-value validator to inspect the generated vk_CreateSwapchainKHR function directly, without brittle newline escaping; rebuild the no-JIT IPA.
+Enable BoxedWine BOXEDWINE_DIRECT_NORMAL_DISPATCH for the no-JIT multi-threaded interpreter, then build a benchmark IPA; native JIT and executable-memory paths must remain excluded.
