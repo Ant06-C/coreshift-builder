@@ -141,7 +141,7 @@ jobs:
           sips -g pixelWidth "$ICON" | grep -q "pixelWidth: 1024"
           sips -g pixelHeight "$ICON" | grep -q "pixelHeight: 1024"
           python3 -m json.tool "$CONTENTS" >/dev/null
-          bash -n coreshift/scripts/configure-embedded-ios-host.sh
+          bash -n scripts/configure-embedded-ios-host.sh
           echo "Native folder/ZIP bridge and 1024px iOS app icon are present and wired to the host."
 
       - name: Analyze and test Coreshift
