@@ -124,6 +124,29 @@ jobs:
             exit 1
           fi
           cp external/boxedvn/license.txt BOXEDWINE-LICENSE.txt
+          DXVK_SOURCE="external/boxedvn/ios/app/Dxvk"
+          DXVK_DEST="packages/coreshift_runtime/ios/Classes/Native/Dxvk"
+          mkdir -p "$DXVK_DEST"
+          for module in d3d9 d3d10core d3d11 dxgi; do
+            test -s "$DXVK_SOURCE/$module.dll"
+            cp "$DXVK_SOURCE/$module.dll" "$DXVK_DEST/$module.dll"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          root = Path("packages/coreshift_runtime/ios/Classes/Native/Dxvk")
+          for name in ("d3d9.dll", "d3d10core.dll", "d3d11.dll", "dxgi.dll"):
+              data = (root / name).read_bytes()
+              if len(data) < 0x40 or data[:2] != b"MZ":
+                  raise SystemExit(f"{name}: invalid PE/DOS header")
+              pe = struct.unpack_from("<I", data, 0x3c)[0]
+              if data[pe:pe + 4] != b"PE\\0\\0":
+                  raise SystemExit(f"{name}: missing PE signature")
+              machine = struct.unpack_from("<H", data, pe + 4)[0]
+              magic = struct.unpack_from("<H", data, pe + 24)[0]
+              if machine != 0x014c or magic != 0x010b:
+                  raise SystemExit(f"{name}: expected 32-bit x86 PE, got machine=0x{machine:04x}, magic=0x{magic:04x}")
+              print(f"Verified patched DXVK i386 module: {name} ({len(data)} bytes)")
           cat > THIRD_PARTY_RUNTIME_NOTICE.txt <<'EOF'
           Coreshift embeds the BoxedVN iOS adaptation of BoxedWine.
           Upstream source: https://github.com/125hz/BoxedVN
@@ -173,6 +196,11 @@ jobs:
           grep -q 'int32_t wine_renderer' "$C_ABI"
           grep -q 'native_request.wineRenderer = (BVNWineRenderer)request->wine_renderer' "$C_RUNTIME"
           grep -q 'BVNLogCopyRecent' "$BRIDGE"
+          grep -Fq 'URLForResource:@"Dxvk" withExtension:@"bundle"' external/boxedvn/ios/runtime/src/BVNPaths.mm
+          grep -Fq "s.resource_bundles" packages/coreshift_runtime/ios/coreshift_runtime.podspec
+          for module in d3d9 d3d10core d3d11 dxgi; do
+            test -s "packages/coreshift_runtime/ios/Classes/Native/Dxvk/$module.dll"
+          done
           DART_BRIDGE="packages/coreshift_runtime/lib/coreshift_runtime.dart"
           grep -q 'wineRenderer' "$DART_BRIDGE"
           grep -q 'getRecentLog' "$DART_BRIDGE"
@@ -213,7 +241,19 @@ jobs:
 
       - name: Build Coreshift iOS application
         working-directory: coreshift
-        run: flutter build ios --release --no-codesign --build-number="$GITHUB_RUN_NUMBER"
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign --build-number="$GITHUB_RUN_NUMBER"
+          APP_PATH="build/ios/iphoneos/Runner.app"
+          DXVK_BUNDLE="$APP_PATH/Dxvk.bundle"
+          for module in d3d9 d3d10core d3d11 dxgi; do
+            test -s "$DXVK_BUNDLE/$module.dll" || {
+              echo "::error::Patched DXVK resource bundle is missing $module.dll from $DXVK_BUNDLE"
+              exit 1
+            }
+          done
+          echo "Verified all patched DXVK i386 modules are embedded in Runner.app/Dxvk.bundle."
 
       - name: Package unsigned Coreshift IPA
         working-directory: coreshift
