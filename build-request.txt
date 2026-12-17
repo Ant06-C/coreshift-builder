@@ -18,3 +18,4 @@ Fix missing PY heredoc terminator in DXVK PE validation and rebuild with bundled
 Package patched i386 DXVK modules directly in Runner.app/Dxvk after Flutter build; remove redundant CocoaPods resource bundle and verify each copied DLL before IPA packaging.
 Rebuild after direct DXVK app-bundle copy correction; verify four patched DLLs in Runner.app/Dxvk. Trigger at 2026-12-17T17:31+01:00.
 Retry iOS build on macos-15-intel after hosted ARM64 runner acquisition cancellations; validate staged DXVK modules. Trigger at 2026-12-17T17:31+01:00.
+Implement BoxedVN X11 QueryTree dispatcher instead of kpanic; rebuild interpreter-only Coreshift IPA with Intel runner. Trigger at 2026-12-17T17:31+01:00.
