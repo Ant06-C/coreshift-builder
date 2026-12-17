@@ -22,3 +22,4 @@ Implement BoxedVN X11 QueryTree dispatcher instead of kpanic; rebuild interprete
 Implement BoxedVN X11 CWSibling handling in XWindow::configure for XReconfigureWMWindow; rebuild on macos-15-intel. Trigger at 2026-12-17T19:00+01:00.
 Expose Return to Coreshift action in the in-game overlay, confirm guest shutdown, and restore the existing Coreshift library window. Trigger at 2026-12-17T19:40+01:00.
 Fix Python newline escaping in the pinned Coreshift Return to Home overlay patch; rebuild and verify patch application before compiling. Trigger at 2026-12-17T19:50+01:00.
+Backport the matching Vulkan direct-stack ABI used by the Wine 11 guest libvulkan; regenerate guest/host dispatchers with QARG 64-bit argument marshalling and rebuild Coreshift. Trigger at 2026-12-17T20:xx+01:00.
