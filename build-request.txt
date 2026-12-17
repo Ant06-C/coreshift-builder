@@ -6,3 +6,4 @@ Run isolated build using latest Coreshift integration branch with BVNSceneDelega
 Update embedded Wine archive download to BoxedWine published filesystem revision 66 and SHA-256 pin. Trigger at 2026-12-17T05:10+01:00.
 Re-run Wine v66 download integration after CI literal-check correction. Trigger at 2026-12-17T05:30+01:00.
 Fix missing Vulkan compile definition on Boxedwine guest Vulkan dispatcher and verify compile command. Trigger 2026-12-17T05:30+01:00.
+Export CMake compile commands to verify Vulkan dispatcher defines in iOS build. Trigger 2026-12-17T05:35+01:00.
