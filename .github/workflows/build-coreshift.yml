@@ -81,6 +81,20 @@ jobs:
             --no-bundled-rootfs \
             --no-jit
 
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          commands = json.loads(Path("build/coreshift/cmake/compile_commands.json").read_text())
+          matches = [entry for entry in commands if entry["file"].endswith("/source/vulkan/vulkancommon.cpp")]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected one Vulkan dispatcher compile command, found {len(matches)}")
+          command = matches[0].get("command", "") or " ".join(matches[0].get("arguments", []))
+          for define in ("BOXEDWINE_VULKAN", "BOXEDWINE_IOS"):
+              if f"-D{define}" not in command:
+                  raise SystemExit(f"{define} missing from vulkancommon.cpp compile command")
+          print("Verified guest Vulkan dispatcher is compiled for iOS.")
+          PY
+
       - name: Audit and stage the embedded native core
         working-directory: coreshift
         shell: bash
