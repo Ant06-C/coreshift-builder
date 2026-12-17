@@ -147,6 +147,7 @@ jobs:
               if machine != 0x014c or magic != 0x010b:
                   raise SystemExit(f"{name}: expected 32-bit x86 PE, got machine=0x{machine:04x}, magic=0x{magic:04x}")
               print(f"Verified patched DXVK i386 module: {name} ({len(data)} bytes)")
+          PY
           cat > THIRD_PARTY_RUNTIME_NOTICE.txt <<'EOF'
           Coreshift embeds the BoxedVN iOS adaptation of BoxedWine.
           Upstream source: https://github.com/125hz/BoxedVN
