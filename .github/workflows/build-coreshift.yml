@@ -2,6 +2,11 @@ name: Build private Coreshift IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - .build-request
 
 permissions:
   contents: read
