@@ -110,7 +110,12 @@ jobs:
         run: |
           set -euo pipefail
           bash scripts/bootstrap-platforms.sh
-          grep -q '^SWIFT
+          grep -Fq SWIFT scripts/configure-embedded-ios-host.sh
+          bash -n scripts/configure-embedded-ios-host.sh
+          bash scripts/configure-embedded-ios-host.sh
+          test -s ios/Runner/AppDelegate.swift
+          test -s ios/Runner/main.m
+          test -s ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
       - name: Resolve Flutter and CocoaPods dependencies
         working-directory: coreshift
