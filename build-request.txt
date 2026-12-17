@@ -1,1 +1,1 @@
-Coreshift iOS build request: AppDelegate Swift heredoc fix. Request 2026-12-17T03:55+01:00.
+Coreshift iOS build request: clean workflow restored; AppDelegate heredoc closed. Trigger at 2026-12-17T03:56+01:00.
