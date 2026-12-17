@@ -128,10 +128,11 @@ jobs:
           echo "Generated plugin registration for Coreshift:"
           grep -n -C 2 "CoreshiftRuntimePlugin" "$REGISTRANT"
           grep -q "CoreshiftRuntimePlugin.install(on: engine)" "$HOST"
-          grep -q "com.ant06.coreshift/game-import" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
+          grep -q "CoreshiftNativeGameImporter" "$HOST"
+          grep -q "com.ant06.coreshift/game-import" "$HOST"
           grep -q "com.ant06.coreshift/game-import" packages/coreshift_runtime/lib/coreshift_runtime.dart
-          grep -q "selectFolder" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
-          grep -q "selectArchive" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
+          grep -q "selectFolder" "$HOST"
+          grep -q "selectArchive" "$HOST"
           ICON="ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
           CONTENTS="ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json"
           test -s "$ICON"
