@@ -128,9 +128,19 @@ jobs:
           echo "Generated plugin registration for Coreshift:"
           grep -n -C 2 "CoreshiftRuntimePlugin" "$REGISTRANT"
           grep -q "CoreshiftRuntimePlugin.install(on: engine)" "$HOST"
-          grep -q "pickGameDirectory" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
-          grep -q "pickGameArchive" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
-          echo "Native folder and ZIP importer sources are present and wired to the host."
+          grep -q "com.ant06.coreshift/game-import" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
+          grep -q "com.ant06.coreshift/game-import" packages/coreshift_runtime/lib/coreshift_runtime.dart
+          grep -q "selectFolder" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
+          grep -q "selectArchive" packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift
+          ICON="ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          CONTENTS="ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json"
+          test -s "$ICON"
+          test -s "$CONTENTS"
+          sips -g pixelWidth -g pixelHeight "$ICON"
+          sips -g pixelWidth "$ICON" | grep -q "pixelWidth: 1024"
+          sips -g pixelHeight "$ICON" | grep -q "pixelHeight: 1024"
+          plutil -lint "$CONTENTS"
+          echo "Native folder/ZIP bridge and 1024px iOS app icon are present and wired to the host."
 
       - name: Analyze and test Coreshift
         working-directory: coreshift
