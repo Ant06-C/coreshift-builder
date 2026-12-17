@@ -5,3 +5,4 @@ Replace stalled obsolete build with latest BVNSceneDelegate integration commit 8
 Run isolated build using latest Coreshift integration branch with BVNSceneDelegate fix. Trigger 2026-12-17T04:40+01:00.
 Update embedded Wine archive download to BoxedWine published filesystem revision 66 and SHA-256 pin. Trigger at 2026-12-17T05:10+01:00.
 Re-run Wine v66 download integration after CI literal-check correction. Trigger at 2026-12-17T05:30+01:00.
+Fix missing Vulkan compile definition on Boxedwine guest Vulkan dispatcher and verify compile command. Trigger 2026-12-17T05:30+01:00.
