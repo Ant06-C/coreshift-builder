@@ -16,3 +16,4 @@ Remove unused _SettingRow.valueColor parameter after flutter analyze blocked CI.
 Stage the pinned MoltenVK-patched i386 DXVK DLLs in the CocoaPods resource bundle and verify they are inside the final Runner.app. Trigger at 2026-12-17T17:xx+01:00.
 Fix missing PY heredoc terminator in DXVK PE validation and rebuild with bundled modules. Trigger at 2026-12-17T17:xx+01:00.
 Package patched i386 DXVK modules directly in Runner.app/Dxvk after Flutter build; remove redundant CocoaPods resource bundle and verify each copied DLL before IPA packaging.
+Rebuild after direct DXVK app-bundle copy correction; verify four patched DLLs in Runner.app/Dxvk. Trigger at 2026-12-17T17:31+01:00.
