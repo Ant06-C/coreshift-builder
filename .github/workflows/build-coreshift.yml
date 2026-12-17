@@ -156,7 +156,7 @@ jobs:
 
       - name: Build Coreshift iOS application
         working-directory: coreshift
-        run: flutter build ios --release --no-codesign
+        run: flutter build ios --release --no-codesign --build-number="$GITHUB_RUN_NUMBER"
 
       - name: Package unsigned Coreshift IPA
         working-directory: coreshift
@@ -165,6 +165,9 @@ jobs:
           set -euo pipefail
           APP_PATH="build/ios/iphoneos/Runner.app"
           test -d "$APP_PATH"
+          BUILT_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")
+          echo "IPA build number: $BUILT_VERSION (workflow $GITHUB_RUN_NUMBER)"
+          test "$BUILT_VERSION" = "$GITHUB_RUN_NUMBER"
           mkdir -p Payload build/release
           cp -R "$APP_PATH" Payload/Coreshift.app
           /usr/bin/zip -qr build/release/Coreshift-Embedded-NoJIT.ipa Payload
