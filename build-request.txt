@@ -4,3 +4,4 @@ Fix Flutter 3.50 UIScene configuration to use BVNSceneDelegate; verify Info.plis
 Replace stalled obsolete build with latest BVNSceneDelegate integration commit 8092471b6e1a01f85a1d25b2546f9c7ef180a488. Trigger at 2026-12-17T04:35+01:00.
 Run isolated build using latest Coreshift integration branch with BVNSceneDelegate fix. Trigger 2026-12-17T04:40+01:00.
 Update embedded Wine archive download to BoxedWine published filesystem revision 66 and SHA-256 pin. Trigger at 2026-12-17T05:10+01:00.
+Re-run Wine v66 download integration after CI literal-check correction. Trigger at 2026-12-17T05:30+01:00.
