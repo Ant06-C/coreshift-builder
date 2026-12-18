@@ -38,3 +38,4 @@ Fix exact upstream BVNGuestOverlay guestTouch property anchor; retry iOS mobile-
 Retry FPS-style mobile controls IPA on a fresh macOS runner after the previous run stalled in Flutter setup; include final Coreshift mobile-controls patch commit 9d81cf6452a149cd52442d5261cbd204089630ac.
 Run FPS-style mobile controls IPA in isolated concurrency group v3; latest Coreshift patch commit 9d81cf6452a149cd52442d5261cbd204089630ac.
 Enable UIView multipleTouchEnabled for simultaneous left joystick, right FPS camera and USE button; rebuild final mobile-controls IPA with Coreshift patch commit 0aea02e9db6ed2a42f93736abdc72204b309e417.
+Retry with Flutter pub cache restore disabled to avoid the stalled setup step; build simultaneous-touch mobile controls Coreshift patch commit 0aea02e9db6ed2a42f93736abdc72204b309e417.
