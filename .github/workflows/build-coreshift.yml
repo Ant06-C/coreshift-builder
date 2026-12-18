@@ -60,6 +60,10 @@ jobs:
           grep -q 'src/BVNJITNoJIT.mm' external/boxedvn/ios/runtime/CMakeLists.txt
           grep -q 'BVNGetNormalCPUDecodeStats' external/boxedvn/source/emulation/cpu/normal/normalCPU.cpp
           grep -q 'iOS guest decode:' external/boxedvn/platform/sdl/kvulkanSDL.cpp
+          grep -q 'BVNGetNormalCPUExecutionStats' external/boxedvn/source/emulation/cpu/normal/normalCPU.cpp
+          grep -q 'iOS guest interpreter dispatch:' external/boxedvn/platform/sdl/kvulkanSDL.cpp
+          grep -q 'BVNGetVulkanProfileStats' external/boxedvn/source/vulkan/vulkancommon.cpp
+          grep -q 'iOS guest Vulkan host calls:' external/boxedvn/platform/sdl/kvulkanSDL.cpp
 
       - name: Bootstrap native macOS build tools
         working-directory: coreshift/external/boxedvn
