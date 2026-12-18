@@ -101,13 +101,14 @@ jobs:
                   defines.extend((
                       "BOXEDWINE_NO_JIT",
                       "BOXEDWINE_MULTI_THREADED",
+                      "BOXEDWINE_DIRECT_NORMAL_DISPATCH",
                   ))
               for define in defines:
                   if f"-D{define}" not in command:
                       raise SystemExit(f"{define} missing from {label} compile command")
-              if suffix.endswith("/normalCPU.cpp") and "-DBOXEDWINE_DIRECT_NORMAL_DISPATCH" in command:
-                  raise SystemExit("Direct NormalCPU dispatch must be absent in the indirect-dispatch benchmark.")
-          print("Verified Vulkan, no-JIT, multithreading and indirect NormalCPU dispatch compile definitions.")
+              if suffix.endswith("/normalCPU.cpp") and "-DBOXEDWINE_DIRECT_NORMAL_DISPATCH" not in command:
+                  raise SystemExit("Direct NormalCPU dispatch is missing from the ARM64 benchmark.")
+          print("Verified Vulkan, no-JIT, multithreading and direct NormalCPU dispatch compile definitions.")
           PY
 
       - name: Audit and stage the embedded native core
