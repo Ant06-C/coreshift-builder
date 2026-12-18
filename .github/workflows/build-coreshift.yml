@@ -63,6 +63,11 @@ jobs:
           grep -q 'BVNGetNormalCPUExecutionStats' external/boxedvn/source/emulation/cpu/normal/normalCPU.cpp
           grep -q 'iOS guest interpreter dispatch:' external/boxedvn/platform/sdl/kvulkanSDL.cpp
           grep -q 'BVNGetVulkanProfileStats' external/boxedvn/source/vulkan/vulkancommon.cpp
+          grep -q 'void KMemory::read128(U32 address, U64* low, U64* high)' external/boxedvn/source/kernel/kmemory.cpp
+          grep -q 'void KMemory::write128(U32 address, U64 low, U64 high)' external/boxedvn/source/kernel/kmemory.cpp
+          grep -q 'cpu->memory->read128(address' external/boxedvn/source/emulation/cpu/common/common_sse2.cpp
+          grep -q 'cpu->memory->write128(address' external/boxedvn/source/emulation/cpu/common/common_sse2.cpp
+          grep -q 'defined(__aarch64__)' external/boxedvn/source/emulation/cpu/common/cpu.h
           grep -q 'iOS guest Vulkan host calls:' external/boxedvn/platform/sdl/kvulkanSDL.cpp
 
       - name: Bootstrap native macOS build tools
