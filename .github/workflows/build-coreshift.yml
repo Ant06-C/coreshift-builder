@@ -58,6 +58,8 @@ jobs:
           python3 scripts/apply-boxedvn-nojit.py external/boxedvn
           grep -q 'option(BOXEDVN_NO_JIT' external/boxedvn/CMakeLists.txt
           grep -q 'src/BVNJITNoJIT.mm' external/boxedvn/ios/runtime/CMakeLists.txt
+          grep -q 'BVNGetNormalCPUDecodeStats' external/boxedvn/source/emulation/cpu/normal/normalCPU.cpp
+          grep -q 'iOS guest decode:' external/boxedvn/platform/sdl/kvulkanSDL.cpp
 
       - name: Bootstrap native macOS build tools
         working-directory: coreshift/external/boxedvn
@@ -99,12 +101,13 @@ jobs:
                   defines.extend((
                       "BOXEDWINE_NO_JIT",
                       "BOXEDWINE_MULTI_THREADED",
-                      "BOXEDWINE_DIRECT_NORMAL_DISPATCH",
                   ))
               for define in defines:
                   if f"-D{define}" not in command:
                       raise SystemExit(f"{define} missing from {label} compile command")
-          print("Verified Vulkan, no-JIT, multithreading and direct NormalCPU dispatch compile definitions.")
+              if suffix.endswith("/normalCPU.cpp") and "-DBOXEDWINE_DIRECT_NORMAL_DISPATCH" in command:
+                  raise SystemExit("Direct NormalCPU dispatch must be absent in the indirect-dispatch benchmark.")
+          print("Verified Vulkan, no-JIT, multithreading and indirect NormalCPU dispatch compile definitions.")
           PY
 
       - name: Audit and stage the embedded native core
