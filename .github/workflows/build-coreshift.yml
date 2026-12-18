@@ -94,10 +94,17 @@ jobs:
               if len(matches) != 1:
                   raise SystemExit(f"Expected one {label} compile command, found {len(matches)}")
               command = matches[0].get("command", "") or " ".join(matches[0].get("arguments", []))
-              for define in ("BOXEDWINE_VULKAN", "BOXEDWINE_IOS"):
+              defines = ["BOXEDWINE_VULKAN", "BOXEDWINE_IOS"]
+              if suffix.endswith("/normalCPU.cpp"):
+                  defines.extend((
+                      "BOXEDWINE_NO_JIT",
+                      "BOXEDWINE_MULTI_THREADED",
+                      "BOXEDWINE_DIRECT_NORMAL_DISPATCH",
+                  ))
+              for define in defines:
                   if f"-D{define}" not in command:
                       raise SystemExit(f"{define} missing from {label} compile command")
-          print("Verified Vulkan is enabled in both the dispatcher and IA-32 interpreter call site.")
+          print("Verified Vulkan, no-JIT, multithreading and direct NormalCPU dispatch compile definitions.")
           PY
 
       - name: Audit and stage the embedded native core
