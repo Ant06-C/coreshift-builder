@@ -32,3 +32,4 @@ Strengthen the Vulkan swapchain handle-value validator to inspect the generated 
 Enable BoxedWine BOXEDWINE_DIRECT_NORMAL_DISPATCH for the no-JIT multi-threaded interpreter, then build a benchmark IPA; native JIT and executable-memory paths must remain excluded.
 Remove the per-instruction compatibility heartbeat from the no-JIT NormalCPU hot path, explicitly verify ARM64 direct dispatch, and enable Release LTO for the interpreter core; preserve strict no-JIT/no-executable-memory policy. Trigger a performance-focused IPA build.
 Retry no-JIT interpreter hot-path and Release LTO optimization after fixing the heartbeat patch newline anchor; workflow must verify no-JIT, multithreaded and direct-dispatch flags in normalCPU.cpp. Keep JIT and executable-memory support excluded.
+Audit LTO archive membership for Vulkan dispatcher and retry optimized no-JIT IPA.
