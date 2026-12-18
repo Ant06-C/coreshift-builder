@@ -40,3 +40,4 @@ Run FPS-style mobile controls IPA in isolated concurrency group v3; latest Cores
 Enable UIView multipleTouchEnabled for simultaneous left joystick, right FPS camera and USE button; rebuild final mobile-controls IPA with Coreshift patch commit 0aea02e9db6ed2a42f93736abdc72204b309e417.
 Retry with Flutter pub cache restore disabled to avoid the stalled setup step; build simultaneous-touch mobile controls Coreshift patch commit 0aea02e9db6ed2a42f93736abdc72204b309e417.
 Add post-first-frame Vulkan inactivity snapshots to diagnose Tattletail stopping on Unity; clamp the floating menu button to the safe area after resize/rotation. Coreshift patch commit 280b81371786c0543877aa64c93264325088bb0d.
+Benchmark build 61: preserve the working iOS no-JIT runtime, compare indirect NormalCPU dispatch against build 60 direct dispatch, and report five-second decoded-block cache-miss timing; verify no JIT or executable-memory code enters the IPA.
