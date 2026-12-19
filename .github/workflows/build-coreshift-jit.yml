@@ -96,9 +96,11 @@ jobs:
               if suffix.endswith("/vulkancommon.cpp"):
                   defines.extend(("BOXEDWINE_VULKAN", "BOXEDWINE_IOS"))
               if suffix.endswith("/normalCPU.cpp"):
-                  defines.extend(("BOXEDWINE_MAC_JIT", "BOXEDWINE_DIRECT_NORMAL_DISPATCH"))
+                  defines.append("BOXEDWINE_MAC_JIT")
                   if "-DBOXEDWINE_NO_JIT" in command:
                       raise SystemExit("The IA-32 CPU backend was unexpectedly compiled in no-JIT mode.")
+                  if "-DBOXEDWINE_DIRECT_NORMAL_DISPATCH" in command:
+                      raise SystemExit("Direct interpreter dispatch bypasses firstDynamicOp and disables the IA-32 native JIT.")
               if suffix.endswith("/BVNJIT.mm"):
                   defines.append("BOXEDWINE_JIT")
               if suffix.endswith("/BVNRuntime.mm") and "-DBOXEDVN_NO_JIT" in command:
