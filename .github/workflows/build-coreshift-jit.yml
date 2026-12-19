@@ -1,0 +1,328 @@
+name: Build private Coreshift JIT IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coreshift-private-ios-build-v3
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Coreshift for iOS
+    runs-on: macos-15-intel
+    timeout-minutes: 180
+
+    steps:
+      - name: Checkout private Coreshift integration branch
+        id: checkout_coreshift
+        uses: actions/checkout@v4
+        with:
+          repository: Ant06-C/coreshift
+          ref: integration/embedded-boxedwine-jit
+          token: ${{ secrets.CORESHIFT_TOKEN }}
+          path: coreshift
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Checkout pinned BoxedVN runtime source
+        uses: actions/checkout@v4
+        with:
+          repository: 125hz/BoxedVN
+          ref: 7b6e03575922967ca161f2b55c39846e242916f6
+          path: coreshift/external/boxedvn
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: false
+
+      - name: Validate and apply BoxedVN integration patch
+        working-directory: coreshift
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/apply-boxedvn-nojit.py
+          python3 scripts/apply-boxedvn-nojit.py external/boxedvn
+          echo "Patch application and source-level validation completed by apply-boxedvn-nojit.py."
+
+      - name: Bootstrap native macOS build tools
+        working-directory: coreshift/external/boxedvn
+        shell: bash
+        run: bash scripts/bootstrap-macos.sh
+
+      - name: Fetch pinned iOS dependencies
+        working-directory: coreshift/external/boxedvn
+        shell: bash
+        run: bash scripts/fetch-dependencies.sh --platform ios --configuration Release
+
+      - name: Build the JIT-enabled BoxedWine core
+        working-directory: coreshift/external/boxedvn
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/build-ios.sh \
+            --configuration Release \
+            --output-dir build/coreshift \
+            --skip-dependencies \
+            --no-bundled-rootfs
+
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          commands = json.loads(Path("build/coreshift/cmake/compile_commands.json").read_text())
+          required_sources = {
+              "/source/vulkan/vulkancommon.cpp": "Vulkan dispatcher",
+              "/source/emulation/cpu/normal/normalCPU.cpp": "IA-32 CPU backend",
+              "/ios/runtime/src/BVNJIT.mm": "JIT availability and execution probes",
+              "/ios/runtime/src/BVNExecMemory.cpp": "StikDebug executable-memory adapter",
+              "/ios/runtime/src/BVNJitArenaPlan.cpp": "JIT executable arena planner",
+              "/ios/runtime/src/BVNRangeAllocator.cpp": "JIT executable range allocator",
+          }
+          for suffix, label in required_sources.items():
+              matches = [entry for entry in commands if entry["file"].endswith(suffix)]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected one {label} compile command, found {len(matches)}")
+              command = matches[0].get("command", "") or " ".join(matches[0].get("arguments", []))
+              defines = []
+              if suffix.endswith("/vulkancommon.cpp"):
+                  defines.extend(("BOXEDWINE_VULKAN", "BOXEDWINE_IOS"))
+              if suffix.endswith("/normalCPU.cpp"):
+                  defines.extend(("BOXEDWINE_MAC_JIT", "BOXEDWINE_DIRECT_NORMAL_DISPATCH"))
+                  if "-DBOXEDWINE_NO_JIT" in command:
+                      raise SystemExit("The IA-32 CPU backend was unexpectedly compiled in no-JIT mode.")
+              if suffix.endswith("/BVNJIT.mm"):
+                  defines.append("BOXEDWINE_JIT")
+              for define in defines:
+                  if f"-D{define}" not in command:
+                      raise SystemExit(f"{define} missing from {label} compile command")
+          print("Verified the IA-32 ARM64 JIT, StikDebug memory adapter, JIT arena, allocator and Vulkan dispatcher are compiled.")
+          PY
+
+      - name: Audit and stage the embedded native core
+        working-directory: coreshift
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIBRARY="external/boxedvn/build/coreshift/cmake/libboxedvn.a"
+          test -f "$LIBRARY"
+          mkdir -p packages/coreshift_runtime/ios/Classes/Native
+          cp "$LIBRARY" packages/coreshift_runtime/ios/Classes/Native/libboxedvn.a
+          grep -q 'BVNRuntimeRequestLaunch' packages/coreshift_runtime/ios/Classes/Native/BVNRuntime.h
+          nm -arch arm64 -g "$LIBRARY" | sed '/^[^[:space:]].*\.o:$/d' > build-boxedwine-symbols.txt
+          strings "$LIBRARY" > build-boxedwine-strings.txt
+          # LTO may store object code as LLVM bitcode, where raw strings are not
+          # a reliable way to inspect retained string literals. The compile_commands
+          # audit above verifies BOXEDWINE_VULKAN on vulkancommon.cpp; verify that
+          # this exact translation unit is also present in the final merged archive.
+          ARCHIVE_MEMBERS="$(ar -t "$LIBRARY")"
+          if ! grep -Fxq 'vulkancommon.cpp.o' <<< "$ARCHIVE_MEMBERS"; then
+            echo "::error::The final static archive is missing vulkancommon.cpp.o (Vulkan dispatcher)."
+            exit 1
+          fi
+          echo "Verified the Vulkan dispatcher translation unit is present in the merged ARM64 archive."
+          for symbol in _BVNJITProbeStatus _BVNJITProbeExecute; do
+            if ! grep -Eq "[[:space:]]${symbol}$" build-boxedwine-symbols.txt; then
+              echo "::error::The embedded core is missing JIT probe symbol ${symbol}."
+              exit 1
+            fi
+          done
+          for member in BVNJIT.mm.o BVNExecMemory.cpp.o BVNJitArenaPlan.cpp.o BVNRangeAllocator.cpp.o; do
+            if ! grep -Fxq "$member" <<< "$ARCHIVE_MEMBERS"; then
+              echo "::error::The embedded core is missing JIT object $member."
+              exit 1
+            fi
+          done
+          if grep -Fq 'Interpreter-only build:' build-boxedwine-strings.txt; then
+            echo "::error::The interpreter-only JIT stub was linked into the JIT build."
+            exit 1
+          fi
+          cp external/boxedvn/license.txt BOXEDWINE-LICENSE.txt
+          DXVK_SOURCE="external/boxedvn/ios/app/Dxvk"
+          DXVK_DEST="packages/coreshift_runtime/ios/Classes/Native/Dxvk"
+          mkdir -p "$DXVK_DEST"
+          for module in d3d9 d3d10core d3d11 dxgi; do
+            test -s "$DXVK_SOURCE/$module.dll"
+            cp "$DXVK_SOURCE/$module.dll" "$DXVK_DEST/$module.dll"
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          import struct
+          root = Path("packages/coreshift_runtime/ios/Classes/Native/Dxvk")
+          for name in ("d3d9.dll", "d3d10core.dll", "d3d11.dll", "dxgi.dll"):
+              data = (root / name).read_bytes()
+              if len(data) < 0x40 or data[:2] != b"MZ":
+                  raise SystemExit(f"{name}: invalid PE/DOS header")
+              pe = struct.unpack_from("<I", data, 0x3c)[0]
+              if data[pe:pe + 4] != b"PE\0\0":
+                  raise SystemExit(f"{name}: missing PE signature")
+              machine = struct.unpack_from("<H", data, pe + 4)[0]
+              magic = struct.unpack_from("<H", data, pe + 24)[0]
+              if machine != 0x014c or magic != 0x010b:
+                  raise SystemExit(f"{name}: expected 32-bit x86 PE, got machine=0x{machine:04x}, magic=0x{magic:04x}")
+              print(f"Verified patched DXVK i386 module: {name} ({len(data)} bytes)")
+          PY
+          cat > THIRD_PARTY_RUNTIME_NOTICE.txt <<'EOF'
+          Coreshift embeds the BoxedVN iOS adaptation of BoxedWine.
+          Upstream source: https://github.com/125hz/BoxedVN
+          Pinned source commit: 7b6e03575922967ca161f2b55c39846e242916f6
+          Coreshift integration patch: scripts/apply-boxedvn-nojit.py
+          License: GPL-2.0-or-later. The upstream source plus the patch is the corresponding
+          preferred form for modifying the embedded runtime. Do not redistribute this
+          binary without making the corresponding source and license notices available.
+          This build includes Boxedwine's ARM64 JIT backend for local IA-32 Windows games.
+          StikDebug with universal.js assigned and running is required to prepare executable
+          memory on iOS 26.2. The optional FEX64 backend is not included in this build.
+          EOF
+
+      - name: Generate the Flutter iOS host
+        working-directory: coreshift
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/bootstrap-platforms.sh
+          bash scripts/configure-embedded-ios-host.sh
+
+      - name: Resolve Flutter and CocoaPods dependencies
+        working-directory: coreshift
+        run: flutter pub get
+
+      - name: Verify iOS native importer wiring
+        working-directory: coreshift
+        shell: bash
+        run: |
+          set -euo pipefail
+          REGISTRANT="ios/Runner/GeneratedPluginRegistrant.m"
+          HOST="ios/Runner/AppDelegate.swift"
+          test -f "$REGISTRANT"
+          test -f "$HOST"
+          echo "Generated plugin registration for Coreshift:"
+          grep -n -C 2 "CoreshiftRuntimePlugin" "$REGISTRANT"
+          grep -q "viewController.loadViewIfNeeded()" "$HOST"
+          grep -q "CoreshiftRuntimePlugin.install(on: viewController)" "$HOST"
+          grep -q "asyncAfter(deadline: .now() + 0.5)" "$HOST"
+          grep -q "CoreshiftRuntimePlugin" "$REGISTRANT"
+          PLUGIN="packages/coreshift_runtime/ios/Classes/CoreshiftRuntimePlugin.swift"
+          grep -q "viewController.binaryMessenger" "$PLUGIN"
+          grep -q 'case "getRecentLog"' "$PLUGIN"
+          BRIDGE="packages/coreshift_runtime/ios/Classes/CoreshiftRuntimeBridge.m"
+          C_RUNTIME="packages/coreshift_runtime/ios/Classes/Native/runtime_boxedwine.c"
+          C_ABI="packages/coreshift_runtime/ios/Classes/Native/coreshift_runtime.h"
+          grep -q 'CS_RUNTIME_ABI_VERSION 3u' "$C_ABI"
+          grep -q 'int32_t wine_renderer' "$C_ABI"
+          grep -q 'native_request.wineRenderer = (BVNWineRenderer)request->wine_renderer' "$C_RUNTIME"
+          grep -q 'BVNLogCopyRecent' "$BRIDGE"
+          grep -Fq 'stringByAppendingPathComponent:@"Dxvk"' external/boxedvn/ios/runtime/src/BVNPaths.mm
+          grep -Fq 'URLForResource:@"Dxvk" withExtension:@"bundle"' external/boxedvn/ios/runtime/src/BVNPaths.mm
+          for module in d3d9 d3d10core d3d11 dxgi; do
+            test -s "packages/coreshift_runtime/ios/Classes/Native/Dxvk/$module.dll"
+          done
+          DART_BRIDGE="packages/coreshift_runtime/lib/coreshift_runtime.dart"
+          grep -q 'wineRenderer' "$DART_BRIDGE"
+          grep -q 'getRecentLog' "$DART_BRIDGE"
+          grep -q 'case "ping"' "$PLUGIN"
+          grep -q 'case "pickGameDirectory"' "$PLUGIN"
+          grep -q 'case "pickGameArchive"' "$PLUGIN"
+          grep -Fq 'https://boxedwine.org/v2/66/TinyCore15Wine11.0.zip' "$PLUGIN"
+          grep -q '216_597_433' "$PLUGIN"
+          grep -Fq '68295d1f0f4ca5c6f4005027d91025c54afb04979be597ef1d3fccdf2fce462e' "$PLUGIN"
+          grep -Fq 'HTTP \(http.statusCode)' "$PLUGIN"
+          grep -q "MethodChannel('coreshift/runtime')" "$DART_BRIDGE"
+          grep -q "pickGameDirectory" "$DART_BRIDGE"
+          grep -q "pickGameArchive" "$DART_BRIDGE"
+          ICON="ios/Runner/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
+          CONTENTS="ios/Runner/Assets.xcassets/AppIcon.appiconset/Contents.json"
+          INFO="ios/Runner/Info.plist"
+          test -s "$ICON"
+          test -s "$CONTENTS"
+          test -s "$INFO"
+          grep -Fq "<string>BVNSceneDelegate</string>" "$INFO"
+          grep -Fq "<key>UIFileSharingEnabled</key>" "$INFO"
+          grep -Fq "<key>LSSupportsOpeningDocumentsInPlace</key>" "$INFO"
+          ! grep -Fq "<string>FlutterSceneDelegate</string>" "$INFO"
+          ! grep -Fq "<key>UISceneStoryboardFile</key>" "$INFO"
+          sips -g pixelWidth -g pixelHeight "$ICON"
+          sips -g pixelWidth "$ICON" | grep -q "pixelWidth: 1024"
+          sips -g pixelHeight "$ICON" | grep -q "pixelHeight: 1024"
+          python3 -m json.tool "$CONTENTS" >/dev/null
+          bash -n scripts/configure-embedded-ios-host.sh
+          bash -n scripts/bootstrap-platforms.sh
+          echo "Native bridge, BoxedVN scene delegate, and 1024px iOS app icon are verified."
+
+      - name: Analyze and test Coreshift
+        working-directory: coreshift
+        run: |
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Build Coreshift iOS application
+        working-directory: coreshift
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build ios --release --no-codesign --build-number="$GITHUB_RUN_NUMBER"
+          APP_PATH="build/ios/iphoneos/Runner.app"
+          DXVK_SOURCE="packages/coreshift_runtime/ios/Classes/Native/Dxvk"
+          DXVK_DEST="$APP_PATH/Dxvk"
+          mkdir -p "$DXVK_DEST"
+          for module in d3d9 d3d10core d3d11 dxgi; do
+            test -s "$DXVK_SOURCE/$module.dll" || {
+              echo "::error::Staged DXVK source is missing $module.dll from $DXVK_SOURCE"
+              exit 1
+            }
+            install -m 0644 "$DXVK_SOURCE/$module.dll" "$DXVK_DEST/$module.dll"
+            cmp -s "$DXVK_SOURCE/$module.dll" "$DXVK_DEST/$module.dll" || {
+              echo "::error::DXVK module copy verification failed for $module.dll"
+              exit 1
+            }
+          done
+          echo "Verified all patched DXVK i386 modules are embedded directly in Runner.app/Dxvk."
+
+      - name: Package unsigned Coreshift IPA
+        working-directory: coreshift
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios/iphoneos/Runner.app"
+          test -d "$APP_PATH"
+          BUILT_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")
+          echo "IPA build number: $BUILT_VERSION (workflow $GITHUB_RUN_NUMBER)"
+          test "$BUILT_VERSION" = "$GITHUB_RUN_NUMBER"
+          mkdir -p Payload build/release
+          cp -R "$APP_PATH" Payload/Coreshift.app
+          /usr/bin/zip -qr build/release/Coreshift-Embedded-JIT.ipa Payload
+          /usr/bin/unzip -tq build/release/Coreshift-Embedded-JIT.ipa
+          shasum -a 256 build/release/Coreshift-Embedded-JIT.ipa > build/release/Coreshift-Embedded-JIT.ipa.sha256
+          cp BOXEDWINE-LICENSE.txt THIRD_PARTY_RUNTIME_NOTICE.txt build/release/
+
+      - name: Publish IPA to a private Coreshift prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Ant06-C/coreshift
+          token: ${{ secrets.CORESHIFT_TOKEN }}
+          tag_name: coreshift-builder-embedded-jit-${{ github.run_id }}
+          target_commitish: ${{ steps.checkout_coreshift.outputs.commit }}
+          name: "Coreshift embedded JIT (${{ github.run_id }})"
+          body: |
+            Experimental Coreshift iOS build with Boxedwine's ARM64 JIT-enabled IA-32 backend embedded in the existing Flutter app.
+            No separate BoxedVN app or Containers UI is included. Launch Coreshift through StikDebug with universal.js assigned and running.
+            The executable-memory handshake and JIT execution probe run immediately before a game starts.
+            The Wine root filesystem is downloaded by Coreshift on the first Play action and checked by SHA-256.
+            This build is experimental; it does not yet prove that Tattletail works or performs acceptably with JIT on the device.
+            The IPA is unsigned and must be installed with the user's existing sideloading setup.
+            GPL-2.0-or-later license and runtime notices are attached.
+          prerelease: true
+          fail_on_unmatched_files: true
+          files: |
+            coreshift/build/release/Coreshift-Embedded-JIT.ipa
+            coreshift/build/release/Coreshift-Embedded-JIT.ipa.sha256
+            coreshift/build/release/BOXEDWINE-LICENSE.txt
+            coreshift/build/release/THIRD_PARTY_RUNTIME_NOTICE.txt
+            coreshift/build-boxedwine-symbols.txt
