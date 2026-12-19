@@ -82,6 +82,7 @@ jobs:
               "/source/vulkan/vulkancommon.cpp": "Vulkan dispatcher",
               "/source/emulation/cpu/normal/normalCPU.cpp": "IA-32 CPU backend",
               "/ios/runtime/src/BVNJIT.mm": "JIT availability and execution probes",
+              "/ios/runtime/src/BVNRuntime.mm": "JIT launch preflight",
               "/ios/runtime/src/BVNExecMemory.cpp": "StikDebug executable-memory adapter",
               "/ios/runtime/src/BVNJitArenaPlan.cpp": "JIT executable arena planner",
               "/ios/runtime/src/BVNRangeAllocator.cpp": "JIT executable range allocator",
@@ -100,6 +101,8 @@ jobs:
                       raise SystemExit("The IA-32 CPU backend was unexpectedly compiled in no-JIT mode.")
               if suffix.endswith("/BVNJIT.mm"):
                   defines.append("BOXEDWINE_JIT")
+              if suffix.endswith("/BVNRuntime.mm") and "-DBOXEDVN_NO_JIT" in command:
+                  raise SystemExit("The runtime launch preflight was compiled with the no-JIT guard.")
               for define in defines:
                   if f"-D{define}" not in command:
                       raise SystemExit(f"{define} missing from {label} compile command")
